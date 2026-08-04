@@ -1,6 +1,6 @@
 import { Color, Icon, launchCommand, LaunchType, MenuBarExtra, open, showToast, Toast } from "@raycast/api";
 import { useExec } from "@raycast/utils";
-import { DASHBOARD_URL, parseStatus, SXT, SXT_ENV, updateDashboard } from "./shared";
+import { DASHBOARD_URL, parseStatus, SXT, SXT_ENV, updateLogseq } from "./shared";
 
 /**
  * Tell-Tale (menu-bar) — a *signal*, not a readout. Green heartbeat + "OK" when today's capture is
@@ -12,14 +12,15 @@ function openCoverage() {
   return launchCommand({ name: "coverage", type: LaunchType.UserInitiated });
 }
 
-// The one write action — regenerate the Logseq dashboard, kept distinct from Refresh (read-only re-poll).
-async function runDashboardUpdate() {
-  const toast = await showToast({ style: Toast.Style.Animated, title: "Updating Health Dashboard…" });
+// The one write action — render both Logseq surfaces (journal `# Health` + dashboard), kept
+// distinct from Refresh (read-only re-poll).
+async function runLogseqUpdate() {
+  const toast = await showToast({ style: Toast.Style.Animated, title: "Updating Logseq…" });
   try {
-    const summary = await updateDashboard();
+    const summary = await updateLogseq();
     toast.style = Toast.Style.Success;
-    toast.title = "Health Dashboard updated";
-    toast.message = summary.split("\n")[0];
+    toast.title = "Logseq updated";
+    toast.message = summary;
   } catch (err) {
     toast.style = Toast.Style.Failure;
     toast.title = "Update failed";
@@ -65,7 +66,7 @@ export default function Command() {
       )}
       <MenuBarExtra.Section>
         <MenuBarExtra.Item title="Refresh" icon={Icon.ArrowClockwise} onAction={() => revalidate()} />
-        <MenuBarExtra.Item title="Update Health Dashboard" icon={Icon.Upload} onAction={runDashboardUpdate} />
+        <MenuBarExtra.Item title="Update Logseq" icon={Icon.Upload} onAction={runLogseqUpdate} />
         <MenuBarExtra.Item title="Open Health Dashboard" icon={Icon.LineChart} onAction={() => open(DASHBOARD_URL)} />
       </MenuBarExtra.Section>
     </MenuBarExtra>

@@ -11,18 +11,19 @@ import {
   StatusKey,
   SXT,
   SXT_ENV,
-  updateDashboard,
+  updateLogseq,
 } from "./shared";
 
-// Regenerate the Logseq Health_Dashboard from sxt, with toast feedback. The one write action —
-// separate from Refresh (which only re-polls sxt), so read and write never blur.
-async function runDashboardUpdate() {
-  const toast = await showToast({ style: Toast.Style.Animated, title: "Updating Health Dashboard…" });
+// Render both Logseq surfaces from sxt — today's journal `# Health` block and the Goals dashboard —
+// with toast feedback. The one write action, separate from Refresh (which only re-polls sxt), so
+// read and write never blur.
+async function runLogseqUpdate() {
+  const toast = await showToast({ style: Toast.Style.Animated, title: "Updating Logseq…" });
   try {
-    const summary = await updateDashboard();
+    const summary = await updateLogseq();
     toast.style = Toast.Style.Success;
-    toast.title = "Health Dashboard updated";
-    toast.message = summary.split("\n")[0];
+    toast.title = "Logseq updated";
+    toast.message = summary;
   } catch (err) {
     toast.style = Toast.Style.Failure;
     toast.title = "Update failed";
@@ -80,10 +81,10 @@ export default function Coverage() {
                     onAction={() => open(DASHBOARD_URL)}
                   />
                   <Action
-                    title="Update Health Dashboard"
+                    title="Update Logseq"
                     icon={Icon.Upload}
                     shortcut={{ modifiers: ["cmd"], key: "u" }}
-                    onAction={runDashboardUpdate}
+                    onAction={runLogseqUpdate}
                   />
                 </ActionPanel>
               }
