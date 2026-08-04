@@ -1,6 +1,8 @@
 import { Color, Icon } from "@raycast/api";
+import { execFile } from "node:child_process";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { promisify } from "node:util";
 
 /**
  * Shared plumbing for the Tell-Tale commands (menu-bar glance + Coverage list).
@@ -18,6 +20,23 @@ export const SXT_ENV = {
 };
 
 export const DASHBOARD_URL = "logseq://graph/KB?page=Health_Dashboard_1";
+
+// Regenerating the Logseq dashboard is the one *write* Tell-Tale performs — a deliberate step
+// beyond read-only, kept as its own action (never folded into Refresh, which only re-polls sxt).
+// Raycast is the right owner: a signed, consented app can write ~/Documents where launchd can't.
+const DASHBOARD_SCRIPT = join(TOOLBOX, "scripts/health/sxt_dashboard_to_logseq.py");
+const PYTHON = "/usr/bin/python3"; // stdlib-only script; no mise/venv needed
+
+const execFileP = promisify(execFile);
+
+// Run the renderer that pushes `sxt report` verdicts into the Logseq Health_Dashboard page.
+// Resolves to the script's summary line; rejects with stderr on failure.
+export async function updateDashboard(): Promise<string> {
+  const { stdout } = await execFileP(PYTHON, [DASHBOARD_SCRIPT], {
+    env: { ...process.env, ...SXT_ENV },
+  });
+  return stdout.trim();
+}
 
 // One emoji per key, in catalog order.
 export const KEY_EMOJI: Record<string, string> = {

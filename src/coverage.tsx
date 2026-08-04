@@ -1,4 +1,4 @@
-import { Action, ActionPanel, Color, Icon, List, open } from "@raycast/api";
+import { Action, ActionPanel, Color, Icon, List, open, showToast, Toast } from "@raycast/api";
 import { useExec } from "@raycast/utils";
 import {
   coverageIcon,
@@ -11,7 +11,24 @@ import {
   StatusKey,
   SXT,
   SXT_ENV,
+  updateDashboard,
 } from "./shared";
+
+// Regenerate the Logseq Health_Dashboard from sxt, with toast feedback. The one write action —
+// separate from Refresh (which only re-polls sxt), so read and write never blur.
+async function runDashboardUpdate() {
+  const toast = await showToast({ style: Toast.Style.Animated, title: "Updating Health Dashboard…" });
+  try {
+    const summary = await updateDashboard();
+    toast.style = Toast.Style.Success;
+    toast.title = "Health Dashboard updated";
+    toast.message = summary.split("\n")[0];
+  } catch (err) {
+    toast.style = Toast.Style.Failure;
+    toast.title = "Update failed";
+    toast.message = err instanceof Error ? err.message : String(err);
+  }
+}
 
 /**
  * Coverage (view) — the same `sxt status --json` coverage as the menu bar, but as a keyboard-navigable
@@ -56,7 +73,18 @@ export default function Coverage() {
               actions={
                 <ActionPanel>
                   <Action title="Refresh" icon={Icon.ArrowClockwise} onAction={() => revalidate()} />
-                  <Action title="Open Health Dashboard" icon={Icon.LineChart} onAction={() => open(DASHBOARD_URL)} />
+                  <Action
+                    title="Open Health Dashboard"
+                    icon={Icon.LineChart}
+                    shortcut={{ modifiers: ["cmd"], key: "return" }}
+                    onAction={() => open(DASHBOARD_URL)}
+                  />
+                  <Action
+                    title="Update Health Dashboard"
+                    icon={Icon.Upload}
+                    shortcut={{ modifiers: ["cmd"], key: "u" }}
+                    onAction={runDashboardUpdate}
+                  />
                 </ActionPanel>
               }
             />

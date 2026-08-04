@@ -1,6 +1,6 @@
-import { Color, Icon, launchCommand, LaunchType, MenuBarExtra, open } from "@raycast/api";
+import { Color, Icon, launchCommand, LaunchType, MenuBarExtra, open, showToast, Toast } from "@raycast/api";
 import { useExec } from "@raycast/utils";
-import { DASHBOARD_URL, parseStatus, SXT, SXT_ENV } from "./shared";
+import { DASHBOARD_URL, parseStatus, SXT, SXT_ENV, updateDashboard } from "./shared";
 
 /**
  * Tell-Tale (menu-bar) — a *signal*, not a readout. Green heartbeat + "OK" when today's capture is
@@ -10,6 +10,21 @@ import { DASHBOARD_URL, parseStatus, SXT, SXT_ENV } from "./shared";
 
 function openCoverage() {
   return launchCommand({ name: "coverage", type: LaunchType.UserInitiated });
+}
+
+// The one write action — regenerate the Logseq dashboard, kept distinct from Refresh (read-only re-poll).
+async function runDashboardUpdate() {
+  const toast = await showToast({ style: Toast.Style.Animated, title: "Updating Health Dashboard…" });
+  try {
+    const summary = await updateDashboard();
+    toast.style = Toast.Style.Success;
+    toast.title = "Health Dashboard updated";
+    toast.message = summary.split("\n")[0];
+  } catch (err) {
+    toast.style = Toast.Style.Failure;
+    toast.title = "Update failed";
+    toast.message = err instanceof Error ? err.message : String(err);
+  }
 }
 
 export default function Command() {
@@ -50,6 +65,7 @@ export default function Command() {
       )}
       <MenuBarExtra.Section>
         <MenuBarExtra.Item title="Refresh" icon={Icon.ArrowClockwise} onAction={() => revalidate()} />
+        <MenuBarExtra.Item title="Update Health Dashboard" icon={Icon.Upload} onAction={runDashboardUpdate} />
         <MenuBarExtra.Item title="Open Health Dashboard" icon={Icon.LineChart} onAction={() => open(DASHBOARD_URL)} />
       </MenuBarExtra.Section>
     </MenuBarExtra>
