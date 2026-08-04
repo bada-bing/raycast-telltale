@@ -1,0 +1,47 @@
+{
+  "$schema": "https://www.raycast.com/schemas/extension.json",
+  "name": "telltale",
+  "title": "Tell-Tale",
+  "description": "A glanceable read-out of your life_sextant capture coverage — did I record everything today?",
+  "icon": "extension-icon.png",
+  "author": "miki",
+  "categories": [
+    "Productivity"
+  ],
+  "license": "MIT",
+  "commands": [
+    {
+      "name": "status",
+      "title": "Health Tell-Tale",
+      "subtitle": "life_sextant",
+      "description": "Today's capture coverage in the menu bar — one emoji per recorded key, red on an unexplained gap.",
+      "mode": "menu-bar",
+      "interval": "10m"
+    },
+    {
+      "name": "coverage",
+      "title": "Coverage",
+      "subtitle": "life_sextant",
+      "description": "Today's capture coverage as a keyboard-navigable list — bind a hotkey to open it.",
+      "mode": "view"
+    }
+  ],
+  "dependencies": {
+    "@raycast/api": "^1.80.0",
+    "@raycast/utils": "^1.16.0"
+  },
+  "devDependencies": {
+    "@raycast/eslint-config": "^1.0.11",
+    "@types/node": "^22.5.0",
+    "@types/react": "19.0.10",
+    "eslint": "^8.57.0",
+    "prettier": "^3.3.3",
+    "typescript": "^5.5.4"
+  },
+  "scripts": {
+    "build": "ray build",
+    "dev": "ray develop",
+    "lint": "ray lint",
+    "fix-lint": "ray lint --fix"
+  }
+}
