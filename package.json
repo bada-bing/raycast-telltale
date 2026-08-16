@@ -24,6 +24,13 @@
       "subtitle": "life_sextant",
       "description": "Today's capture coverage as a keyboard-navigable list — bind a hotkey to open it.",
       "mode": "view"
+    },
+    {
+      "name": "waiting",
+      "title": "Waiting",
+      "subtitle": "tmux",
+      "description": "The tmux windows waiting on a decision, as a keyboard-navigable list — bind a hotkey to jump straight to one.",
+      "mode": "view"
     }
   ],
   "dependencies": {

@@ -5,13 +5,16 @@ import { join } from "node:path";
 import { promisify } from "node:util";
 
 /**
- * Shared plumbing for the Tell-Tale commands (menu-bar glance + Coverage list).
+ * Shared plumbing for the two coverage commands (menu-bar glance + Coverage list).
  * Both read the same `sxt status --json` and present coverage identically — this is the one
  * source of truth for how a key's state maps to emoji, icon, colour, and wording.
+ *
+ * The Waiting command reads a different signal entirely (tmux window state); its plumbing
+ * lives in `windows.ts`.
  */
 
 export const SXT = join(homedir(), ".local/bin/sxt");
-const TOOLBOX = join(homedir(), "Developer/toolbox");
+export const TOOLBOX = join(homedir(), "Developer/toolbox");
 
 // sxt reads the store + config from these; `status` needs no API tokens (local read only).
 export const SXT_ENV = {
