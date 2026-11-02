@@ -26,7 +26,7 @@ export const DASHBOARD_URL = "logseq://graph/KB?page=Health_Dashboard_1";
 
 // Rendering the store into Logseq is the one *write* Tell-Tale performs — a deliberate step beyond
 // read-only, kept as its own action (never folded into Refresh, which only re-polls sxt). Two
-// surfaces, rendered together: today's journal `# Health` block and the Goals dashboard page.
+// surfaces, rendered together: today's journal `# Parameters` block and the Goals dashboard page.
 // Both stay unscheduled — Raycast is the right owner (a signed, consented app can write ~/Documents
 // where the launchd sync spine can't) and on-demand is enough.
 const JOURNAL_SCRIPT = join(TOOLBOX, "scripts/health/sxt_journal_to_logseq.py");

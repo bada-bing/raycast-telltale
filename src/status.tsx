@@ -22,7 +22,7 @@ function openCoverage() {
   return launchCommand({ name: "coverage", type: LaunchType.UserInitiated });
 }
 
-// The one write action — render both Logseq surfaces (journal `# Health` + dashboard), kept
+// The one write action — render both Logseq surfaces (journal `# Parameters` + dashboard), kept
 // distinct from Refresh (read-only re-poll).
 async function runLogseqUpdate() {
   const toast = await showToast({ style: Toast.Style.Animated, title: "Updating Logseq…" });

@@ -14,7 +14,7 @@ import {
   updateLogseq,
 } from "./shared";
 
-// Render both Logseq surfaces from sxt — today's journal `# Health` block and the Goals dashboard —
+// Render both Logseq surfaces from sxt — today's journal `# Parameters` block and the Goals dashboard —
 // with toast feedback. The one write action, separate from Refresh (which only re-polls sxt), so
 // read and write never blur.
 async function runLogseqUpdate() {
