@@ -1,4 +1,5 @@
 import { execFile, execFileSync } from "node:child_process";
+import { homedir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { TOOLBOX } from "./shared";
@@ -17,6 +18,8 @@ import { TOOLBOX } from "./shared";
  */
 
 export const TMUX = "/opt/homebrew/bin/tmux";
+// The stable link Rex installs; the binary behind it moves with every update.
+const REX = join(homedir(), ".local/bin/rex");
 const SET_WINDOW_STATE = join(TOOLBOX, "scripts/tmux_statusbar/set_window_state.sh");
 
 const execFileP = promisify(execFile);
@@ -69,16 +72,75 @@ function parseWaiting(raw: string | undefined): TmuxWindow[] {
 
 // Point the terminal at a window and raise it. `select-window` makes it current inside its own
 // session regardless of who is attached; `switch-client` moves the most recently used client onto
-// that session, and simply fails when no client is attached — harmless, since raising Ghostty is
+// that session, and simply fails when no client is attached — harmless, since raising Rex is
 // what surfaces the work either way.
 export async function focusWindow(w: TmuxWindow): Promise<void> {
   await execFileP(TMUX, ["select-window", "-t", w.target]).catch(() => undefined);
   await execFileP(TMUX, ["switch-client", "-t", w.target]).catch(() => undefined);
-  await execFileP("/usr/bin/open", ["-a", "Ghostty"]).catch(() => undefined);
+  await showTmuxTab(w.session).catch(() => undefined);
+  await execFileP("/usr/bin/open", ["-a", "Rex"]).catch(() => undefined);
   // Arriving at the window is the same as having seen it, and nothing else clears the state until
   // the session's next tool call. Go through the script rather than writing the option directly,
   // so the state vocabulary keeps one owner.
   await dismissWindow(w);
+}
+
+// Raising Rex shows whichever tab was last in front, and the tmux client may sit in another one.
+// So find the tab whose terminal runs a client now on the session, and bring that tab forward.
+// A Rex terminal reports the program in its foreground, and a tmux client's pid is what tmux
+// reports for it, so the two meet on the pid. Anything not found leaves Rex as it is.
+async function showTmuxTab(session: string): Promise<void> {
+  const pids = new Set(
+    (await run(TMUX, ["list-clients", "-t", session, "-F", "#{client_pid}"]))
+      .split("\n")
+      .map((line) => Number(line.trim()))
+      .filter((pid) => pid > 0),
+  );
+  if (pids.size === 0) return;
+
+  const tab = await findTab(pids);
+  if (!tab) return;
+
+  // The server makes the tab the active one in its Rex session. The app's session.select
+  // ignores its window_id for that, but is what brings the Rex session itself to the front when
+  // the app shows another one.
+  await run(REX, ["window", "focus", tab.window, "-s", tab.session]);
+  await showSession(tab.session).catch(() => undefined);
+}
+
+// Client actions go to a Rex app, not the server, and need its Remote Control setting on. The
+// local app is connected over the unix socket; one on the iPad comes in over ssh and must not be
+// the one that switches.
+async function showSession(session: string): Promise<void> {
+  const { clients } = JSON.parse(await run(REX, ["client", "ls", "--json"])) as {
+    clients: { client_id: string; info?: { kind?: string }; principal?: { transport?: string } }[];
+  };
+  const app = clients.find((c) => c.info?.kind === "app" && c.principal?.transport === "unix");
+  if (!app) return;
+  await run(REX, ["-C", app.client_id, "do", "session.select", `session_id=${session}`]);
+}
+
+async function findTab(pids: Set<number>): Promise<{ session: string; window: string } | undefined> {
+  const { sessions } = JSON.parse(await run(REX, ["ls", "--json"])) as { sessions: { session_id: string }[] };
+  for (const { session_id } of sessions) {
+    const { blocks } = JSON.parse(await run(REX, ["block", "ls", "-s", session_id, "--json"])) as {
+      blocks: { block_id: string; window_id: string; creator_name: string }[];
+    };
+    for (const block of blocks.filter((b) => b.creator_name === "com.superlogical.terminal")) {
+      const proc = JSON.parse(await run(REX, ["block", "call", "-b", block.block_id, "process"])) as {
+        foreground?: { pid?: number };
+      };
+      if (proc.foreground?.pid && pids.has(proc.foreground.pid)) {
+        return { session: session_id, window: block.window_id };
+      }
+    }
+  }
+  return undefined;
+}
+
+async function run(file: string, args: string[]): Promise<string> {
+  const { stdout } = await execFileP(file, args, { encoding: "utf8", timeout: 5000 });
+  return stdout;
 }
 
 // The script reads the hook's JSON from stdin whenever stdin is not a terminal, and execFile hands
