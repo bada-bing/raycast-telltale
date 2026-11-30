@@ -81,6 +81,10 @@ export async function focusWindow(w: TmuxWindow): Promise<void> {
   await dismissWindow(w);
 }
 
+// The script reads the hook's JSON from stdin whenever stdin is not a terminal, and execFile hands
+// it a pipe that stays open, so close it: otherwise the script waits forever on input never sent.
 export async function dismissWindow(w: TmuxWindow): Promise<void> {
-  await execFileP(SET_WINDOW_STATE, ["clear", w.target]).catch(() => undefined);
+  const setState = execFileP(SET_WINDOW_STATE, ["clear", w.target]);
+  setState.child.stdin?.end();
+  await setState.catch(() => undefined);
 }
